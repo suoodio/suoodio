@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="이모지 일기" />
+  <title>이모지 일기</title>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --card: #ffffff;
+      --text: #191f28;
+      --sub: #8b95a1;
+      --line: #f2f4f6;
+      --accent: #3182f6;
+      --accent-soft: #e8f3ff;
+      --danger: #f04452;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      padding: 20px 16px 40px;
+    }
+
+    /* 상단 헤더 */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 0 4px;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .month-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+
+    .backup-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .small-btn {
+      background: var(--card);
+      border: 1px solid #e5e8eb;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #4e5968;
+      cursor: pointer;
+    }
+
+    /* 캘린더 카드 */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 12px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+      margin-bottom: 16px;
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sub);
+      margin-bottom: 10px;
+    }
+
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px 4px;
+    }
+
+    .day {
+      aspect-ratio: 0.85;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+      position: relative;
+    }
+
+    .day:active { background: var(--line); }
+    .day.empty { cursor: default; }
+    .day.empty:active { background: transparent; }
+
+    .day-num {
+      font-size: 12px;
+      font-weight: 500;
+      color: #4e5968;
+      margin-bottom: 4px;
+    }
+
+    .day.today .day-num {
+      background: var(--text);
+      color: #fff;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .day-emoji {
+      font-size: 26px;
+      line-height: 1.1;
+    }
+
+    /* 이달의 이모지 모아보기 */
+    .summary-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 12px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .summary-count {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--sub);
+    }
+
+    .emoji-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .summary-chip {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .summary-chip span {
+      font-size: 12px;
+      font-weight: 600;
+      color: #4e5968;
+    }
+
+    .empty-text {
+      font-size: 13px;
+      color: var(--sub);
+      padding: 6px;
+    }
+
+    /* 모달(바텀시트) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .overlay.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: 24px 24px 0 0;
+      padding: 24px 20px 32px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .sheet-date {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      color: var(--sub);
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #4e5968;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .emoji-input {
+      width: 72px;
+      height: 72px;
+      font-size: 38px;
+      text-align: center;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      background: var(--bg);
+      outline: none;
+      margin-bottom: 16px;
+    }
+
+    .emoji-input:focus {
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .text-input, .textarea {
+      width: 100%;
+      border: 1px solid #e5e8eb;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      background: var(--bg);
+      outline: none;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    .text-input:focus, .textarea:focus {
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .textarea {
+      min-height: 140px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .sheet-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--text);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-delete {
+      background: #fff0f1;
+      color: var(--danger);
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .filter-item {
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+
+    .filter-item-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #4e5968;
+    }
+
+    .filter-item-memo {
+      font-size: 14px;
+      color: var(--text);
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="month-nav">
+        <button class="icon-btn" id="prevMonth" aria-label="이전 달">‹</button>
+        <div class="month-title" id="monthTitle"></div>
+        <button class="icon-btn" id="nextMonth" aria-label="다음 달">›</button>
+      </div>
+      <div class="backup-actions">
+        <button class="small-btn" id="exportBtn">백업</button>
+        <button class="small-btn" id="importBtn">복원</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="weekdays">
+        <div style="color:#f04452">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div style="color:#3182f6">토</div>
+      </div>
+      <div class="days" id="calendarDays"></div>
+    </div>
+
+    <div class="card">
+      <div class="summary-title">
+        <span>이달의 이모지 모아보기</span>
+        <span class="summary-count" id="summaryCount"></span>
+      </div>
+      <div class="emoji-summary" id="emojiSummary"></div>
+    </div>
+  </div>
+
+  <!-- 일기 작성/조회 바텀시트 -->
+  <div class="overlay" id="entryModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-date" id="modalDateTitle"></div>
+        <button class="close-btn" id="closeEntry">×</button>
+      </div>
+
+      <label class="field-label">오늘의 이모지 (1개)</label>
+      <input type="text" id="emojiInput" class="emoji-input" placeholder="😊" />
+
+      <label class="field-label">키워드 태그 (쉼표로 구분)</label>
+      <input type="text" id="tagsInput" class="text-input" placeholder="예: 휴식, 공부, 맛있는거" />
+
+      <label class="field-label">오늘의 메모</label>
+      <textarea id="memoInput" class="textarea" placeholder="짧게 남겨도, 길게 써도 좋아요."></textarea>
+
+      <div class="sheet-actions">
+        <button class="btn-delete" id="deleteBtn" style="display:none">삭제</button>
+        <button class="btn-primary" id="saveBtn">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 이모지별 모아보기 바텀시트 -->
+  <div class="overlay" id="filterModal">
+    <div class="sheet">
+      <div class="sheet-header">
+        <div class="sheet-date" id="filterTitle"></div>
+        <button class="close-btn" id="closeFilter">×</button>
+      </div>
+      <div class="filter-list" id="filterList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "emoji_diary_v1";
+    let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+    const now = new Date();
+    let currentYear = now.getFullYear();
+    let currentMonth = now.getMonth();
+    let selectedDateKey = null;
+
+    const monthTitle = document.getElementById("monthTitle");
+    const calendarDays = document.getElementById("calendarDays");
+    const emojiSummary = document.getElementById("emojiSummary");
+    const summaryCount = document.getElementById("summaryCount");
+
+    const entryModal = document.getElementById("entryModal");
+    const modalDateTitle = document.getElementById("modalDateTitle");
+    const emojiInput = document.getElementById("emojiInput");
+    const tagsInput = document.getElementById("tagsInput");
+    const memoInput = document.getElementById("memoInput");
+    const saveBtn = document.getElementById("saveBtn");
+    const deleteBtn = document.getElementById("deleteBtn");
+
+    const filterModal = document.getElementById("filterModal");
+    const filterTitle = document.getElementById("filterTitle");
+    const filterList = document.getElementById("filterList");
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function toKey(y, m, d) { return `${y}-${pad(m + 1)}-${pad(d)}`; }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function getFirstGrapheme(str) {
+      str = str.trim();
+      if (!str) return "";
+      if (window.Intl && Intl.Segmenter) {
+        const seg = new Intl.Segmenter("ko", { granularity: "grapheme" });
+        const first = seg.segment(str)[Symbol.iterator]().next();
+        return first.done ? "" : first.value.segment;
+      }
+      return Array.from(str)[0] || "";
+    }
+
+    emojiInput.addEventListener("input", () => {
+      const val = getFirstGrapheme(emojiInput.value);
+      if (emojiInput.value !== val) emojiInput.value = val;
+    });
+
+    function render() {
+      monthTitle.textContent = `${currentYear}년 ${currentMonth + 1}월`;
+      calendarDays.innerHTML = "";
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const lastDate = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const todayKey = toKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement("div");
+        empty.className = "day empty";
+        calendarDays.appendChild(empty);
+      }
+
+      const monthCounts = {};
+      let totalEntries = 0;
+
+      for (let d = 1; d <= lastDate; d++) {
+        const key = toKey(currentYear, currentMonth, d);
+        const entry = data[key];
+        const cell = document.createElement("div");
+        cell.className = "day" + (key === todayKey ? " today" : "");
+
+        const num = document.createElement("div");
+        num.className = "day-num";
+        num.textContent = d;
+        cell.appendChild(num);
+
+        if (entry && entry.emoji) {
+          const em = document.createElement("div");
+          em.className = "day-emoji";
+          em.textContent = entry.emoji;
+          cell.appendChild(em);
+
+          monthCounts[entry.emoji] = (monthCounts[entry.emoji] || 0) + 1;
+          totalEntries++;
+        }
+
+        cell.addEventListener("click", () => openEntry(key, d));
+        calendarDays.appendChild(cell);
+      }
+
+      summaryCount.textContent = totalEntries ? `총 ${totalEntries}일 기록` : "";
+      emojiSummary.innerHTML = "";
+
+      const sorted = Object.entries(monthCounts).sort((a, b) => b[1] - a[1]);
+      if (!sorted.length) {
+        emojiSummary.innerHTML = `<div class="empty-text">아직 이번 달에 남긴 이모지가 없어요.</div>`;
+      } else {
+        sorted.forEach(([emoji, count]) => {
+          const chip = document.createElement("div");
+          chip.className = "summary-chip";
+          chip.innerHTML = `${emoji} <span>${count}</span>`;
+          chip.addEventListener("click", () => openFilter(emoji));
+          emojiSummary.appendChild(chip);
+        });
+      }
+    }
+
+    function openEntry(key, d) {
+      selectedDateKey = key;
+      modalDateTitle.textContent = `${currentYear}년 ${currentMonth + 1}월 ${d}일`;
+      const entry = data[key] || {};
+      emojiInput.value = entry.emoji || "";
+      tagsInput.value = (entry.tags || []).join(", ");
+      memoInput.value = entry.memo || "";
+      deleteBtn.style.display = data[key] ? "block" : "none";
+      entryModal.classList.add("open");
+    }
+
+    function openFilter(targetEmoji) {
+      filterTitle.textContent = `${currentMonth + 1}월의 ${targetEmoji} 모음`;
+      filterList.innerHTML = "";
+      const prefix = `${currentYear}-${pad(currentMonth + 1)}-`;
+
+      const items = Object.entries(data)
+        .filter(([k, v]) => k.startsWith(prefix) && v.emoji === targetEmoji)
+        .sort((a, b) => a[0].localeCompare(b[0]));
+
+      items.forEach(([key, entry]) => {
+        const dayNum = parseInt(key.split("-")[2], 10);
+        const card = document.createElement("div");
+        card.className = "filter-item";
+        const tagText = entry.tags && entry.tags.length ? ` · ${entry.tags.map(t => "#" + t).join(" ")}` : "";
+        card.innerHTML = `
+          <div class="filter-item-head">
+            <span>${currentMonth + 1}월 ${dayNum}일${tagText}</span>
+          </div>
+          <div class="filter-item-memo">${entry.memo ? entry.memo.replace(/</g, "&lt;") : "(메모 없음)"}</div>
+        `;
+        card.addEventListener("click", () => {
+          filterModal.classList.remove("open");
+          openEntry(key, dayNum);
+        });
+        filterList.appendChild(card);
+      });
+
+      filterModal.classList.add("open");
+    }
+
+    saveBtn.addEventListener("click", () => {
+      const emoji = getFirstGrapheme(emojiInput.value);
+      const tags = tagsInput.value.split(",").map(s => s.trim().replace(/^#/, "")).filter(Boolean);
+      const memo = memoInput.value.trim();
+
+      if (!emoji && !memo && !tags.length) {
+        delete data[selectedDateKey];
+      } else {
+        data[selectedDateKey] = { emoji, tags, memo };
+      }
+      saveData();
+      entryModal.classList.remove("open");
+      render();
+    });
+
+    deleteBtn.addEventListener("click", () => {
+      delete data[selectedDateKey];
+      saveData();
+      entryModal.classList.remove("open");
+      render();
+    });
+
+    document.getElementById("closeEntry").addEventListener("click", () => entryModal.classList.remove("open"));
+    document.getElementById("closeFilter").addEventListener("click", () => filterModal.classList.remove("open"));
+    entryModal.addEventListener("click", (e) => { if (e.target === entryModal) entryModal.classList.remove("open"); });
+    filterModal.addEventListener("click", (e) => { if (e.target === filterModal) filterModal.classList.remove("open"); });
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      currentMonth--;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      render();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      currentMonth++;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      render();
+    });
+
+    // 백업 / 복원
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `emoji-diary-backup-${toKey(now.getFullYear(), now.getMonth(), now.getDate())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          data = { ...data, ...parsed };
+          saveData();
+          render();
+          alert("백업 데이터를 복원했어요!");
+        } catch {
+          alert("올바른 JSON 백업 파일이 아니에요.");
+        }
+      };
+      reader.readAsText(file);
+      importFile.value = "";
+    });
+
+    render();
+  </script>
+</body>
+</html>
